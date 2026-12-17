@@ -11,8 +11,16 @@ It is an assistant, not a game: there is no XP, no levels, no streaks.
   <img src="docs/screenshots/home.png" alt="Lumi home screen" width="720">
 </p>
 
-> The screenshot shows the Home screen. A screenshot of a real conversation with a live model
-> will be added after live-API testing (see [Status](#status--what-is-and-isnt-tested)).
+## Live demo (real model: Gemini, run on Windows)
+
+Permission flow: the model asks to rename a file, Lumi shows what will change, and only after
+the person approves does the stored original request run. Memory persisted across conversations.
+
+<p align="center">
+  <img src="docs/screenshots/permission-card.png" alt="Permission card and file rename" width="360">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/memory.png" alt="Memory screen" width="360">
+</p>
 
 ## Highlights
 
@@ -121,18 +129,31 @@ security reasoning) is in [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md).
   tampering, no `eval` / `exec` / shell execution.
 
 **Live-tested (manually, web version on Windows, Gemini `gemini-3.5-flash-lite`)**
-- Real model replies in Turkish, awareness of the current time, opening a browser search via the
-  `browser.open_url` tool, switching to English-practice mode in the same chat.
-- Findings from this first live run, fixed afterwards: (1) provider failures were swallowed silently
-  and Lumi looked "dumb" — they are now logged; (2) Gemini `503 high demand` dropped Lumi straight to
-  the fallback — transient 5xx errors are now retried; (3) after opening a search page Lumi claimed
-  to know what the weather looked like — the follow-up prompt now forbids claiming to have seen
-  page contents (prompt-level fix; covered by a unit test, **not re-verified against the live model**).
+- Real model replies in Turkish and English, awareness of the current time, opening a browser
+  search via `browser.open_url`, English-practice mode.
+- **Memory across conversations:** told its name and interest in one chat, it recalled both in a new
+  chat and listed them on the Memory screen.
+- **Timer:** "5 dakikalık zamanlayıcı kur" created a real 5-minute timer (tool activity shown in chat).
+  The timer *finishing* (and any notification) was not observed.
+- **Permission flow end to end:** rename request -> permission card -> approval -> the file on disk
+  was actually renamed.
+
+Findings from these live runs, and what was done about them:
+1. Provider failures were swallowed silently, so Lumi just looked "dumb" -> now logged.
+2. Gemini `503 high demand` dropped Lumi straight to the fallback -> transient 5xx are retried.
+3. After opening a search page Lumi claimed to know the weather -> prompt now forbids claiming to
+   have seen page contents (unit-tested; **not re-verified live**).
+4. A rejected tool call showed the model's own "I'm doing it!" message although nothing ran, and the
+   Turkish folder name "İndirilenler" was not recognised -> rejected calls now give an honest
+   "nothing was changed" message and localized folder names map onto the same two allow-listed
+   folders (unit-tested; the Turkish-folder-name case was **not re-verified live**; the live rename
+   above used the English name "Downloads").
+5. English-practice mode stays on until switched off in Settings, so Lumi keeps answering in English
+   even if you write Turkish. By design, but easy to miss.
 
 **Not tested yet — please read**
-- **Live model: memory recall across conversations, timers, and the file rename permission card**
-  have not been exercised with a real model yet. Anthropic and Voyage have never been called with a
-  real key.
+- Anthropic and Voyage (semantic memory) have never been called with a real key. The Gemini
+  path is the only one live-tested.
 - **Windows desktop shell.** Only `python run.py` (web) was run on Windows. Tray icon, global hotkey,
   toast notifications, WebView2 rendering, `os.startfile` app launching, "start with Windows" and
   `.exe` packaging are **Not tested — requires Windows**.
