@@ -31,6 +31,7 @@ GEMINI_API_KEY is present. Never imported by anything outside app/ai.
 from __future__ import annotations
 
 import json
+import time
 import urllib.error
 import urllib.request
 from typing import List
@@ -55,6 +56,13 @@ API_BASE = "https://generativelanguage.googleapis.com/v1beta/models"
 # via GEMINI_MODEL regardless.
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
+# Transient, server-side failures worth a short retry. 429 (quota) is
+# deliberately NOT here: retrying within seconds will not clear a quota.
+# Found in real use: Google answered 503 "high demand" and, with no
+# retry, Lumi immediately dropped to its canned fallback replies.
+RETRYABLE_HTTP_CODES = {500, 502, 503, 504}
+DEFAULT_RETRY_DELAYS = (1.0, 2.5)
+
 
 class GeminiProvider:
     name = "gemini"
@@ -66,6 +74,7 @@ class GeminiProvider:
         temperature: float = 0.8,
         max_tokens: int = 400,
         timeout: int = 20,
+        retry_delays=DEFAULT_RETRY_DELAYS,
     ):
         if not api_key:
             raise AIProviderError("Gemini provider requires an API key")
@@ -74,6 +83,7 @@ class GeminiProvider:
         self.temperature = temperature
         self.max_tokens = max_tokens
         self.timeout = timeout
+        self.retry_delays = tuple(retry_delays)
 
     def generate_response(self, context: AIContext) -> LumiAIResponse:
         system = build_system_prompt(context)
@@ -114,22 +124,30 @@ class GeminiProvider:
             },
         )
 
-        try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
-        except urllib.error.HTTPError as e:
-            body_text = ""
+        payload = None
+        attempt = 0
+        while True:
             try:
-                body_text = e.read().decode("utf-8")[:200]
-            except Exception:
-                pass
-            raise AIProviderError(f"Gemini API error {e.code}: {body_text}") from e
-        except urllib.error.URLError as e:
-            raise AIProviderError(f"Gemini API unreachable: {e.reason}") from e
-        except TimeoutError as e:
-            raise AIProviderError("Gemini API timed out") from e
-        except (json.JSONDecodeError, UnicodeDecodeError) as e:
-            raise AIProviderError(f"Gemini API returned unparseable output: {e}") from e
+                with urllib.request.urlopen(request, timeout=self.timeout) as resp:
+                    payload = json.loads(resp.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as e:
+                if e.code in RETRYABLE_HTTP_CODES and attempt < len(self.retry_delays):
+                    time.sleep(self.retry_delays[attempt])
+                    attempt += 1
+                    continue
+                body_text = ""
+                try:
+                    body_text = e.read().decode("utf-8")[:200]
+                except Exception:
+                    pass
+                raise AIProviderError(f"Gemini API error {e.code}: {body_text}") from e
+            except urllib.error.URLError as e:
+                raise AIProviderError(f"Gemini API unreachable: {e.reason}") from e
+            except TimeoutError as e:
+                raise AIProviderError("Gemini API timed out") from e
+            except (json.JSONDecodeError, UnicodeDecodeError) as e:
+                raise AIProviderError(f"Gemini API returned unparseable output: {e}") from e
 
         text = self._extract_text(payload)
 

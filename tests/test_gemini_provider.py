@@ -242,3 +242,40 @@ def test_extract_memories_delegates_to_shared_validation():
 
     assert len(candidates) == 1
     assert candidates[0].content == "The user likes tea"
+
+
+def _http_error(code: int):
+    return urllib.error.HTTPError(
+        url="https://generativelanguage.googleapis.com/v1beta/models/x:generateContent",
+        code=code, msg="err", hdrs=None,
+        fp=MagicMock(read=lambda: b'{"error": {"status": "UNAVAILABLE"}}'),
+    )
+
+
+def test_transient_503_is_retried_then_succeeds():
+    provider = GeminiProvider(api_key="k", retry_delays=(0, 0))
+    ok = _mock_response(_gemini_text_payload("merhaba"))
+    with patch("app.ai.providers.gemini_provider.urllib.request.urlopen",
+               side_effect=[_http_error(503), _http_error(503), ok]) as mocked:
+        assert provider._call("sys", "user", 100) == "merhaba"
+    assert mocked.call_count == 3
+
+
+def test_persistent_503_gives_up_after_retries_with_clear_error():
+    provider = GeminiProvider(api_key="k", retry_delays=(0, 0))
+    with patch("app.ai.providers.gemini_provider.urllib.request.urlopen",
+               side_effect=lambda *a, **kw: (_ for _ in ()).throw(_http_error(503))) as mocked:
+        with pytest.raises(AIProviderError) as exc_info:
+            provider._call("sys", "user", 100)
+    assert "503" in str(exc_info.value)
+    assert mocked.call_count == 3  # 1 try + 2 retries
+
+
+@pytest.mark.parametrize("code", [400, 401, 403, 404, 429])
+def test_non_transient_errors_are_not_retried(code):
+    provider = GeminiProvider(api_key="k", retry_delays=(0, 0))
+    with patch("app.ai.providers.gemini_provider.urllib.request.urlopen",
+               side_effect=lambda *a, **kw: (_ for _ in ()).throw(_http_error(code))) as mocked:
+        with pytest.raises(AIProviderError):
+            provider._call("sys", "user", 100)
+    assert mocked.call_count == 1
