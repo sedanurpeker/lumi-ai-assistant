@@ -61,6 +61,17 @@ from app.tools.models import ToolResult, UnknownToolError, ToolValidationError
 logger = logging.getLogger("lumi.orchestrator")
 
 
+def _log_provider_failure(provider, exc: Exception) -> None:
+    """Make silent fallbacks visible: without this, a bad key/model/network
+    problem just looks like Lumi giving dumb canned answers. The message is
+    truncated; API keys are sent in headers and never appear in these errors."""
+    logger.warning(
+        "AI provider '%s' failed; answering with the deterministic fallback instead. Reason: %s",
+        getattr(provider, "name", type(provider).__name__),
+        str(exc)[:300],
+    )
+
+
 @dataclass
 class ToolActivity:
     """A small, friendly record of what Lumi just did — shown in the UI
@@ -209,7 +220,8 @@ class ConversationOrchestrator:
         provider = self.primary_provider
         try:
             ai_response = provider.generate_response(context)
-        except AIProviderError:
+        except AIProviderError as exc:
+            _log_provider_failure(self.primary_provider, exc)
             provider = self.fallback_provider
             used_fallback = True
             ai_response = provider.generate_response(context)
@@ -313,7 +325,8 @@ class ConversationOrchestrator:
 
         try:
             followup_response = provider.generate_response(followup_context)
-        except AIProviderError:
+        except AIProviderError as exc:
+            _log_provider_failure(self.primary_provider, exc)
             return summary.capitalize() + ".", activity
 
         if not followup_response.message.strip():

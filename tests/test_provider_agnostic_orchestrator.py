@@ -169,3 +169,19 @@ def test_gemini_provider_error_falls_back_exactly_like_anthropic(services):
     assert result.used_fallback is True
     assert result.provider_name == "fallback"
     assert result.message.strip() != ""
+
+
+def test_provider_failure_is_logged_not_silent(caplog):
+    """A failing real provider must leave a visible log line (reason included),
+    otherwise a bad key/model looks like a 'dumb' assistant."""
+    import logging
+    from app.services.conversation_orchestrator import _log_provider_failure
+    from app.ai.provider import AIProviderError
+
+    class Boom:
+        name = "gemini"
+
+    with caplog.at_level(logging.WARNING, logger="lumi.orchestrator"):
+        _log_provider_failure(Boom(), AIProviderError("Gemini API error 404: model not found"))
+    text = caplog.text
+    assert "gemini" in text and "404" in text and "fallback" in text

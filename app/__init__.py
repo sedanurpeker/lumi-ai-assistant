@@ -34,6 +34,12 @@ def create_app(config=None) -> Flask:
     from app.ai.factory import build_ai_providers
 
     primary_provider, fallback_provider = build_ai_providers(config)
+    logging.getLogger("lumi.startup").warning(
+        "AI provider in use: %s",
+        "none (deterministic fallback only - check AI_PROVIDER and the matching API key in .env)"
+        if primary_provider is fallback_provider
+        else primary_provider.name,
+    )
     app.extensions["ai_primary_provider"] = primary_provider
     app.extensions["ai_fallback_provider"] = fallback_provider
 
