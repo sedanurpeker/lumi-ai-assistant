@@ -133,8 +133,8 @@ security reasoning) is in [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md).
   search via `browser.open_url`, English-practice mode.
 - **Memory across conversations:** told its name and interest in one chat, it recalled both in a new
   chat and listed them on the Memory screen.
-- **Timer:** "5 dakikalık zamanlayıcı kur" created a real timer (tool activity shown in chat). Lumi
-  has timers, not alarms: "alarm kur" creates a timer.
+- **Timer:** "5 dakikalık zamanlayıcı kur" created a real timer (tool activity shown in chat) and
+  the finish alert appeared. Lumi has timers, not alarms: "alarm kur" creates a timer.
 - **Permission flow end to end:** rename request -> permission card -> approval -> the file on disk
   was actually renamed.
 
@@ -151,8 +151,9 @@ Findings from these live runs, and what was done about them:
 5. In the web version a finished timer vanished silently (notifications existed only in the untested
    desktop shell) while Lumi promised to "let you know on time" -> the page now shows an alert, plays a
    short beep, flashes the tab title and, if permitted, sends a browser notification. Verified in
-   headless Chromium (alert fires once; a cancelled timer does not alert); **not yet re-verified on
-   Windows by hand**. Limitation: the page must stay open — a timer that ends while the browser tab is
+   headless Chromium (alert fires once; a cancelled timer does not alert) and by hand on Windows
+   (the alert appeared when the timer finished; sound and system-notification behaviour were not
+   checked individually). Limitation: the page must stay open — a timer that ends while the browser tab is
    closed is not announced.
 6. English-practice mode stays on until switched off in Settings, so Lumi keeps answering in English
    even if you write Turkish. By design, but easy to miss.
