@@ -1,4 +1,4 @@
-# ✨ Lumi — a personal AI assistant with memory and safe computer abilities
+# Lumi — a personal AI assistant with memory and safe computer abilities
 
 Lumi is a warm, bilingual (Turkish / English) AI assistant built with **Python + Flask**.
 It remembers things about you, can do a few useful things on your computer
