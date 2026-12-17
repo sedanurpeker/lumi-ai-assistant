@@ -185,3 +185,13 @@ def test_provider_failure_is_logged_not_silent(caplog):
         _log_provider_failure(Boom(), AIProviderError("Gemini API error 404: model not found"))
     text = caplog.text
     assert "gemini" in text and "404" in text and "fallback" in text
+
+
+def test_followup_prompt_forbids_claiming_to_see_opened_page_contents():
+    """Real-model finding: after opening a weather search page, Lumi claimed
+    'the weather looks nice' without having seen any result."""
+    from tests.test_ai_provider import make_context
+    from app.ai.prompt import build_system_prompt
+
+    ctx = make_context(tool_result_summary="opened https://www.google.com/search?q=weather")
+    assert "does NOT mean you saw its contents" in build_system_prompt(ctx)

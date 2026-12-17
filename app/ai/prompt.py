@@ -97,7 +97,10 @@ def _build_tools_block(context: AIContext) -> str:
         return (
             f"\nYou just did this: {context.tool_result_summary}\n"
             "Respond to the person now, naturally, mentioning the outcome the way a friend would "
-            "(never show raw data or mention 'tool' mechanics). Do not request another tool_call this turn — "
+            "(never show raw data or mention 'tool' mechanics). You only know what is stated above: opening a page "
+            "or a search does NOT mean you saw its contents, so never claim to know what it shows (weather, prices, "
+            "results, answers) - say you opened it and invite the person to look. "
+            "Do not request another tool_call this turn — "
             "set tool_call to null in your response."
         )
 

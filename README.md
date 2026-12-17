@@ -76,7 +76,7 @@ python run_desktop.py
 
 ```bash
 pip install -r requirements.txt
-pytest -q          # 553 tests
+pytest -q          # 562 tests
 ```
 
 ## Tools Lumi can request
@@ -113,20 +113,29 @@ security reasoning) is in [`docs/DEVELOPMENT_LOG.md`](docs/DEVELOPMENT_LOG.md).
 ## Status — what is and isn't tested
 
 **Verified**
-- 553 backend tests pass (`pytest`).
+- 562 backend tests pass (`pytest`).
 - Real Chromium (Playwright) end-to-end runs of the web UI: 0 console errors, 0 page errors,
   no failed / 5xx requests.
 - Provider code, HTTP request shapes and error handling are tested against **mocked** HTTP responses.
 - Security checks: path traversal, symlink escape, bad URL schemes, token reuse / expiry /
   tampering, no `eval` / `exec` / shell execution.
 
+**Live-tested (manually, web version on Windows, Gemini `gemini-3.5-flash-lite`)**
+- Real model replies in Turkish, awareness of the current time, opening a browser search via the
+  `browser.open_url` tool, switching to English-practice mode in the same chat.
+- Findings from this first live run, fixed afterwards: (1) provider failures were swallowed silently
+  and Lumi looked "dumb" — they are now logged; (2) Gemini `503 high demand` dropped Lumi straight to
+  the fallback — transient 5xx errors are now retried; (3) after opening a search page Lumi claimed
+  to know what the weather looked like — the follow-up prompt now forbids claiming to have seen
+  page contents (prompt-level fix; covered by a unit test, **not re-verified against the live model**).
+
 **Not tested yet — please read**
-- **Live model behaviour.** Anthropic, Gemini and Voyage were never called with a real key during
-  development. Reply quality, tool-use decisions and Turkish/English switching with a real model
-  are unobserved.
-- **Windows.** Developed and tested on Linux only. Tray icon, global hotkey, toast notifications,
-  WebView2 rendering, `os.startfile` app launching, "start with Windows" and `.exe` packaging are
-  **Not tested — requires Windows**.
+- **Live model: memory recall across conversations, timers, and the file rename permission card**
+  have not been exercised with a real model yet. Anthropic and Voyage have never been called with a
+  real key.
+- **Windows desktop shell.** Only `python run.py` (web) was run on Windows. Tray icon, global hotkey,
+  toast notifications, WebView2 rendering, `os.startfile` app launching, "start with Windows" and
+  `.exe` packaging are **Not tested — requires Windows**.
 - Browsers other than Chromium, and touch input.
 - Without an API key the built-in fallback is deliberately simple; it is a safety net,
   not a chatbot.
