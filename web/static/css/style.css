@@ -1,0 +1,1865 @@
+/* =====================================================================
+   DESIGN TOKENS
+   Soft violet/sky "magical companion" palette, carried over from the
+   original prototype and extended into a full token system so a dark
+   theme and new components (nav, chat, memory, settings) stay visually
+   consistent with the character instead of introducing a second palette.
+   ===================================================================== */
+
+:root {
+    --bg-1: #e8dcff;
+    --bg-2: #f7f3ff;
+    --bg-3: #e9f5ff;
+
+    --surface: rgba(255, 255, 255, 0.78);
+    --surface-solid: #ffffff;
+    --surface-raised: #ffffff;
+
+    --ink: #343044;
+    --ink-soft: #6b6380;
+    --muted: #8b859c;
+
+    --accent: #8d6ee8;
+    --accent-2: #6bb8ff;
+    --accent-warm: #ffb978;
+    --accent-soft-bg: #faf8ff;
+
+    --danger: #d16b8f;
+    --danger-bg: #fff0f4;
+    --success: #6bc48f;
+
+    --border-soft: #f0edfa;
+    --shadow-color: rgba(70, 50, 100, 0.15);
+
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+    --radius-pill: 999px;
+
+    --font-display: -apple-system, "SF Pro Rounded", "Segoe UI Rounded", "Segoe UI", Roboto, ui-rounded, sans-serif;
+    --font-body: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", "Cascadia Code", Consolas, monospace;
+
+    --t-fast: 0.18s;
+    --t-med: 0.35s;
+
+    --nav-width: 220px;
+}
+
+[data-theme="dark"] {
+    --bg-1: #2c2145;
+    --bg-2: #191530;
+    --bg-3: #17192f;
+
+    --surface: rgba(32, 26, 51, 0.82);
+    --surface-solid: #221a38;
+    --surface-raised: #291f42;
+
+    --ink: #ece8ff;
+    --ink-soft: #b6aed6;
+    --muted: #8f87ab;
+
+    --accent-soft-bg: #29213f;
+    --danger-bg: #3a2230;
+
+    --border-soft: #362b52;
+    --shadow-color: rgba(0, 0, 0, 0.45);
+}
+
+/* Manual "reduce motion" override (Settings toggle) stacks with the OS
+   preference handled further down via @media. */
+[data-motion="reduced"] *,
+[data-motion="reduced"] *::before,
+[data-motion="reduced"] *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+}
+
+/* "Animations" toggle (Settings) is lighter than reduced-motion: it only
+   quiets the character's decorative idle motion (floating, sparkle,
+   breathing, aura pulse), leaving ordinary UI transitions (hover, view
+   changes) intact. */
+[data-character-animations="off"] .lumi,
+[data-character-animations="off"] .speech,
+[data-character-animations="off"] .sparkle,
+[data-character-animations="off"] .mood-aura,
+[data-character-animations="off"] .zzz {
+    animation: none !important;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    color-scheme: light;
+}
+
+[data-theme="dark"] html,
+html[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: var(--font-body);
+    color: var(--ink);
+    background:
+        radial-gradient(circle at top, var(--bg-1), transparent 40%),
+        linear-gradient(135deg, var(--bg-2), var(--bg-3));
+    background-attachment: fixed;
+    transition: background var(--t-med) ease, color var(--t-med) ease;
+}
+
+button, input, textarea {
+    font-family: inherit;
+    color: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+:focus-visible {
+    outline: 2.5px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+}
+
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* =====================================================================
+   APP SHELL + NAVIGATION
+   Desktop: left rail. Mobile: fixed bottom tab bar (thumb reach).
+   ===================================================================== */
+
+.app-shell {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.app-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border-soft);
+    position: sticky;
+    top: 0;
+    z-index: 40;
+}
+
+.nav-brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 19px;
+}
+
+.brand-mark {
+    font-size: 20px;
+}
+
+.brand-text {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+}
+
+.nav-items {
+    display: flex;
+    gap: 4px;
+}
+
+.nav-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    border: none;
+    background: none;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    transition: color var(--t-fast) ease, background var(--t-fast) ease;
+    position: relative;
+}
+
+.nav-item:hover {
+    background: var(--accent-soft-bg);
+    color: var(--ink-soft);
+}
+
+.nav-item.active {
+    color: var(--accent);
+}
+
+.nav-icon {
+    font-size: 19px;
+}
+
+.nav-item-soon {
+    opacity: 0.55;
+    cursor: default;
+}
+
+.nav-item-soon:hover {
+    background: none;
+    color: var(--muted);
+}
+
+.nav-badge {
+    position: absolute;
+    top: -2px;
+    right: 2px;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    background: var(--accent-2);
+    color: white;
+    padding: 1px 5px;
+    border-radius: var(--radius-pill);
+}
+
+.app-main {
+    flex: 1;
+    width: 100%;
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 20px 16px 100px;
+}
+
+.view {
+    animation: view-enter var(--t-med) ease both;
+}
+
+@keyframes view-enter {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.view-card {
+    background: var(--surface);
+    backdrop-filter: blur(20px);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 25px 70px var(--shadow-color);
+    padding: 24px;
+}
+
+.view-heading {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 4px;
+}
+
+.view-subheading {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0 0 20px;
+}
+
+/* Mini persistent Lumi indicator shown on non-Home views — the character
+   never fully disappears, it just quiets down (requirement: "character
+   remains the heart of Lumi" across the whole app, not just Home). */
+.mini-lumi-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-radius: var(--radius-pill);
+    box-shadow: 0 8px 20px var(--shadow-color);
+    margin-bottom: 16px;
+    width: fit-content;
+}
+
+/* The [hidden] attribute and the class rule above have equal CSS
+   specificity (one attribute selector, one class selector) — without this
+   rule, source order lets "display: flex" above win and the element stays
+   visible even when JS sets hidden=true. Caught via real browser testing
+   (Playwright), not visible in jsdom or static review. */
+.mini-lumi-bar[hidden] {
+    display: none;
+}
+
+.mini-lumi-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    background: var(--accent);
+    transition: background var(--t-med) ease;
+}
+
+.mini-lumi-status {
+    font-size: 13px;
+    color: var(--ink-soft);
+}
+
+/* =====================================================================
+   HOME VIEW
+   ===================================================================== */
+
+.character-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 10px 10px;
+    position: relative;
+}
+
+/* Mood-reactive ambient glow behind the character — ties the mood ->
+   color mapping directly into the visual signature instead of adding new
+   chrome. Color set per-mood below; presentation only. */
+.mood-aura {
+    position: absolute;
+    top: 20px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--aura-color, var(--accent)) 0%, transparent 70%);
+    opacity: 0.35;
+    filter: blur(10px);
+    animation: aura-pulse 4s ease-in-out infinite;
+    pointer-events: none;
+}
+
+@keyframes aura-pulse {
+    0%, 100% { transform: scale(1); opacity: 0.3; }
+    50% { transform: scale(1.08); opacity: 0.45; }
+}
+
+.speech {
+    background: var(--surface-solid);
+    color: var(--ink);
+    padding: 14px 22px;
+    border-radius: 20px;
+    box-shadow: 0 10px 30px var(--shadow-color);
+    margin-bottom: 22px;
+    position: relative;
+    max-width: 280px;
+    text-align: center;
+    font-size: 14.5px;
+    animation: floating 3s ease-in-out infinite;
+    transition: transform var(--t-fast) ease, background var(--t-med) ease;
+}
+
+.speech::after {
+    content: "";
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    border-left: 10px solid transparent;
+    border-right: 10px solid transparent;
+    border-top: 10px solid var(--surface-solid);
+}
+
+.speech.thinking {
+    animation: floating 3s ease-in-out infinite, pulse-thinking 1.2s ease-in-out infinite;
+}
+
+@keyframes pulse-thinking {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+/* ---------------- LUMI CHARACTER ---------------- */
+
+.lumi {
+    width: 160px;
+    height: 190px;
+    position: relative;
+    animation: floating 3s ease-in-out infinite, breathe 4s ease-in-out infinite;
+    transition: transform var(--t-med) ease;
+}
+
+.lumi.jumping {
+    animation: floating 3s ease-in-out infinite, jump 0.5s ease;
+}
+
+.lumi.talking .mouth {
+    animation: talk-bounce 0.4s ease-in-out infinite;
+}
+
+@keyframes breathe {
+    0%, 100% { transform: scaleY(1); }
+    50% { transform: scaleY(1.02); }
+}
+
+@keyframes talk-bounce {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(0.85, 1.15); }
+}
+
+.face {
+    position: absolute;
+    width: 130px;
+    height: 110px;
+    left: 15px;
+    top: 10px;
+    border-radius: 48%;
+    background: #c8b5ff;
+    box-shadow:
+        inset 0 -8px 0 rgba(0, 0, 0, 0.04),
+        0 15px 30px rgba(100, 70, 150, 0.2);
+    z-index: 2;
+    transition: background var(--t-med) ease, transform var(--t-med) ease;
+}
+
+.eyes {
+    display: flex;
+    justify-content: space-between;
+    width: 58px;
+    margin: 35px auto 0;
+    color: #302943;
+    font-size: 14px;
+}
+
+.eye {
+    transition: transform 0.12s ease;
+}
+
+.eye.blinking {
+    transform: scaleY(0.1);
+}
+
+.mouth {
+    text-align: center;
+    margin-top: 5px;
+    font-size: 25px;
+    transition: transform var(--t-fast) ease;
+}
+
+.cheek {
+    position: absolute;
+    width: 18px;
+    height: 9px;
+    border-radius: 50%;
+    background: rgba(255, 120, 170, 0.25);
+    top: 62px;
+}
+
+.left-cheek { left: 20px; }
+.right-cheek { right: 20px; }
+
+.body {
+    position: absolute;
+    width: 90px;
+    height: 70px;
+    background: #b09af4;
+    border-radius: 50% 50% 45% 45%;
+    left: 35px;
+    top: 100px;
+    z-index: 1;
+    transition: background var(--t-med) ease;
+}
+
+.sparkle {
+    position: absolute;
+    color: #9f80ff;
+    animation: sparkle 2s infinite;
+    z-index: 5;
+}
+
+.sparkle-1 { top: 0; right: 0; }
+.sparkle-2 { bottom: 20px; left: 0; }
+
+.zzz {
+    position: absolute;
+    right: -10px;
+    top: 10px;
+    font-weight: bold;
+    color: #7182c8;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.mood-sleepy .zzz {
+    animation: sleeping 2s infinite;
+}
+
+/* ---------------- MOODS ----------------
+   Backend sends one mood string; this table is the only place that maps
+   it to something visual. JS never computes mood, only applies the class
+   the API returned. */
+
+.mood-happy .face { background: #c8b5ff; }
+.mood-happy .mouth { transform: scale(1.1); }
+.mood-happy { --aura-color: var(--accent); }
+
+.mood-excited .face { background: #ffd3a8; transform: scale(1.05); }
+.mood-excited .mouth { transform: scale(1.35); }
+.mood-excited .body { background: #ffb978; }
+.mood-excited { --aura-color: var(--accent-warm); }
+
+.mood-sleepy .face { background: #b8c5ff; }
+.mood-sleepy .eye { transform: scaleY(0.15); }
+.mood-sleepy .mouth { transform: scale(0.8); }
+.mood-sleepy .body { background: #9eacf0; }
+.mood-sleepy { --aura-color: #9eacf0; }
+
+.mood-sad .face { background: #aeb9dd; }
+.mood-sad .mouth { transform: rotate(180deg) scale(0.8); }
+.mood-sad { --aura-color: #aeb9dd; }
+
+.mood-lonely .face { background: #cbb8e6; }
+.mood-lonely .mouth { transform: scale(0.85) translateY(2px); }
+.mood-lonely { --aura-color: #cbb8e6; }
+
+.mood-stressed .face { background: #e6b8b8; }
+.mood-stressed .mouth { transform: scaleX(0.6); }
+.mood-stressed { --aura-color: #e6b8b8; }
+
+.mood-normal .face { background: #c4c4ff; }
+.mood-normal { --aura-color: #c4c4ff; }
+
+/* ---------------- HOME GREETING ---------------- */
+
+.home-greeting {
+    text-align: center;
+    margin-bottom: 6px;
+}
+
+.home-greeting-text {
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 2px;
+}
+
+.home-greeting-sub {
+    font-size: 13.5px;
+    color: var(--muted);
+    margin: 0;
+}
+
+/* ---------------- RELATIONSHIP CHIP ----------------
+   Deliberately just a label, not a bar or a score — "💜 Friend", never
+   "27/100". Relationship is a subtle long-term signal, not a stat to
+   watch tick up. */
+
+.relationship-chip {
+    display: inline-flex;
+    align-items: center;
+    background: var(--surface-solid);
+    padding: 5px 14px;
+    border-radius: var(--radius-pill);
+    box-shadow: 0 4px 14px var(--shadow-color);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    margin-top: 14px;
+}
+
+/* ---------------- HOME COMPOSER (primary interaction) ---------------- */
+
+.home-composer {
+    display: flex;
+    gap: 8px;
+    margin: 18px 0 14px;
+}
+
+.home-composer input {
+    flex: 1;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-pill);
+    padding: 12px 18px;
+    font-size: 14px;
+    background: var(--surface-solid);
+    color: var(--ink);
+    box-shadow: 0 6px 18px var(--shadow-color);
+}
+
+.home-composer input:focus {
+    border-color: var(--accent);
+}
+
+.home-composer-send {
+    flex-shrink: 0;
+    border: none;
+    background: var(--accent);
+    color: white;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 16px;
+    transition: transform var(--t-fast) ease;
+}
+
+.home-composer-send:hover {
+    transform: scale(1.05);
+}
+
+/* ---------------- ASSISTANT QUICK ACTIONS ----------------
+   These are assistant shortcuts (start a conversation with a purposeful
+   prompt), not game actions — no stat changes, no rewards, just a faster
+   way into a real conversation. */
+
+.assistant-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+}
+
+.assistant-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    border: none;
+    padding: 13px 6px;
+    border-radius: var(--radius-md);
+    background: var(--surface-solid);
+    box-shadow: 0 6px 18px var(--shadow-color);
+    transition: transform var(--t-fast) ease, box-shadow var(--t-fast) ease, background var(--t-fast) ease;
+}
+
+.assistant-action-icon {
+    font-size: 18px;
+    line-height: 1;
+}
+
+.assistant-action-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-align: center;
+    line-height: 1.25;
+}
+
+.assistant-action-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 24px var(--shadow-color);
+    background: var(--accent-soft-bg);
+}
+
+.assistant-action-btn:active {
+    transform: translateY(1px) scale(0.97);
+}
+
+/* ---------------- MEMORY / CONTEXT TEASER ----------------
+   Real data only — a couple of the most recently touched memories, the
+   same content the Memory page would show. No fabricated "today's
+   tasks" list, since there's no task backend behind it. */
+
+.home-context {
+    background: var(--accent-soft-bg);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    margin-bottom: 14px;
+}
+
+.home-context-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--accent);
+    margin-bottom: 6px;
+}
+
+.home-context-item {
+    font-size: 13px;
+    color: var(--ink-soft);
+    line-height: 1.5;
+    padding: 3px 0;
+}
+
+/* ---------------- CHAT PREVIEW ---------------- */
+
+.chat-preview {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    border: none;
+    padding: 13px 16px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    color: white;
+    font-size: 13.5px;
+    font-weight: 600;
+    box-shadow: 0 12px 30px var(--shadow-color);
+    transition: transform var(--t-fast) ease, filter var(--t-fast) ease;
+    text-align: left;
+    margin-bottom: 16px;
+}
+
+.chat-preview:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.05);
+}
+
+.chat-preview-icon {
+    font-size: 16px;
+    flex-shrink: 0;
+}
+
+.chat-preview-text {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0.95;
+}
+
+.chat-preview-arrow {
+    flex-shrink: 0;
+    opacity: 0.85;
+}
+
+/* ---------------- STATS (subtle, secondary to the character) ---------------- */
+
+.stats-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin: 4px 0 12px;
+    flex-wrap: wrap;
+}
+
+.stat-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface-solid);
+    padding: 6px 10px;
+    border-radius: var(--radius-pill);
+    box-shadow: 0 4px 14px var(--shadow-color);
+    font-size: 12px;
+}
+
+.stat-dot-track {
+    width: 30px;
+    height: 5px;
+    background: var(--border-soft);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+}
+
+.stat-dot-fill {
+    height: 100%;
+    border-radius: var(--radius-pill);
+    transition: width var(--t-med) ease;
+}
+
+.stat-pill[data-stat="happiness"] .stat-dot-fill { background: #ff8fb3; }
+.stat-pill[data-stat="energy"] .stat-dot-fill { background: #8fc8ff; }
+.stat-pill[data-stat="hunger"] .stat-dot-fill { background: #ffbd75; }
+.stat-pill[data-stat="social_need"] .stat-dot-fill { background: #c59cff; }
+.stat-pill[data-stat="stress"] .stat-dot-fill { background: #e6899e; }
+
+/* ---------------- OPTIONAL COMPANION INTERACTIONS ----------------
+   Collapsed by default, opt-in, clearly labeled "optional" — this is the
+   entire point: Home must communicate "Lumi is here to help me," never
+   "take care of Lumi to gain rewards." Feed/Play/Sleep are the only
+   three that remain, tucked away as a minor secondary affordance. */
+
+.companion-actions-details {
+    margin-bottom: 6px;
+}
+
+.companion-actions-details summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 6px 2px;
+    list-style: none;
+}
+
+.companion-actions-details summary::-webkit-details-marker {
+    display: none;
+}
+
+.companion-actions-details summary::before {
+    content: "▸ ";
+}
+
+.companion-actions-details[open] summary::before {
+    content: "▾ ";
+}
+
+.companion-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.companion-action-btn {
+    flex: 1;
+    border: none;
+    padding: 9px 6px;
+    border-radius: var(--radius-sm);
+    background: var(--surface-solid);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    box-shadow: 0 4px 12px var(--shadow-color);
+    transition: transform var(--t-fast) ease, background var(--t-fast) ease;
+}
+
+.companion-action-btn:hover {
+    transform: translateY(-2px);
+    background: var(--accent-soft-bg);
+}
+
+/* ---------------- CONVERSATION-DRIVEN INTERACTION STATES ----------------
+   Subtle, cosmetic, layered on top of the backend-authoritative baseline
+   mood — these reflect what's happening in the conversation right now
+   (composing / awaiting a reply), not a claim about Lumi's actual
+   emotional state. Deliberately restrained, not exaggerated. */
+
+@keyframes listening-tilt {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(-2deg); }
+}
+.lumi.listening .face {
+    animation: listening-tilt 1.6s ease-in-out infinite;
+}
+.lumi.listening .eye {
+    transform: scaleY(1.1);
+}
+
+@keyframes thinking-drift {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-2px); }
+}
+.lumi.thinking-character {
+    animation: floating 3s ease-in-out infinite, thinking-drift 1.1s ease-in-out infinite;
+}
+.lumi.thinking-character .eyes {
+    transform: translateY(-1px);
+}
+
+/* ---------------- ACTION REACTION ANIMATIONS (feed/play/sleep/talk) ---------------- */
+
+@keyframes eating-bounce {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    25% { transform: translateY(-4px) rotate(-3deg); }
+    50% { transform: translateY(0) rotate(0deg); }
+    75% { transform: translateY(-4px) rotate(3deg); }
+}
+.lumi.eating { animation: floating 3s ease-in-out infinite, eating-bounce 0.4s ease-in-out 2; }
+
+@keyframes playing-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+.lumi.playing { animation: floating 3s ease-in-out infinite, playing-spin 0.6s ease-in-out; }
+
+.lumi.sleeping .zzz { opacity: 1; animation: sleeping 1.4s infinite; }
+
+.lumi.talking-action .mouth {
+    animation: talk-bounce 0.35s ease-in-out infinite;
+}
+
+/* =====================================================================
+   CHAT VIEW
+   ===================================================================== */
+
+.chat-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+}
+
+.new-chat-btn {
+    border: none;
+    background: var(--surface-solid);
+    color: var(--ink-soft);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    box-shadow: 0 4px 14px var(--shadow-color);
+}
+
+.new-chat-btn:hover {
+    color: var(--accent);
+}
+
+.chat-window {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    box-shadow: 0 20px 60px var(--shadow-color);
+    display: flex;
+    flex-direction: column;
+    height: min(60vh, 520px);
+    overflow: hidden;
+}
+
+.chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    scroll-behavior: smooth;
+}
+
+.chat-empty {
+    margin: auto;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13.5px;
+    max-width: 220px;
+}
+
+.msg-row {
+    display: flex;
+    flex-direction: column;
+    max-width: 78%;
+    animation: msg-enter var(--t-med) ease both;
+}
+
+@keyframes msg-enter {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.msg-row.user {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.msg-row.lumi {
+    align-self: flex-start;
+    align-items: flex-start;
+}
+
+.msg-bubble {
+    padding: 11px 15px;
+    border-radius: 18px;
+    font-size: 14.5px;
+    line-height: 1.4;
+    word-wrap: break-word;
+}
+
+.msg-row.user .msg-bubble {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    color: white;
+    border-bottom-right-radius: 6px;
+}
+
+.msg-row.lumi .msg-bubble {
+    background: var(--surface-solid);
+    color: var(--ink);
+    border-bottom-left-radius: 6px;
+    box-shadow: 0 4px 14px var(--shadow-color);
+}
+
+.msg-row.lumi.fallback .msg-bubble {
+    border: 1px dashed var(--border-soft);
+}
+
+.msg-time {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 3px;
+    padding: 0 4px;
+    font-family: var(--font-mono);
+}
+
+.msg-error-row {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: 12.5px;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+}
+
+.msg-error-row button {
+    border: none;
+    background: var(--danger);
+    color: white;
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+}
+
+.thinking-row {
+    align-self: flex-start;
+    display: flex;
+    gap: 4px;
+    background: var(--surface-solid);
+    padding: 12px 16px;
+    border-radius: 18px;
+    border-bottom-left-radius: 6px;
+    box-shadow: 0 4px 14px var(--shadow-color);
+}
+
+.thinking-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    animation: thinking-bounce 1.1s ease-in-out infinite;
+}
+
+.thinking-dot:nth-child(2) { animation-delay: 0.15s; }
+.thinking-dot:nth-child(3) { animation-delay: 0.3s; }
+
+/* ---------------- TOOL ACTIVITY (Phase 6) ----------------
+   Small, friendly, plain-language notes about what Lumi actually did —
+   never raw tool JSON. Deliberately understated: a quiet chip in the
+   message flow, not a developer console. */
+
+.tool-activity-row {
+    align-self: center;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--accent-soft-bg);
+    color: var(--ink-soft);
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    margin: 2px 0;
+}
+
+.tool-activity-row.failed {
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+.tool-activity-icon {
+    font-size: 13px;
+}
+
+/* ---------------- PERMISSION CARD (Phase 9) ----------------
+   Lumi asking before a medium/high-risk computer action — must feel
+   like a trustworthy assistant checking in, not a system dialog and
+   not a game confirmation popup. Uses the exact same surface/accent/
+   radius tokens as every other card in the app, so light/dark mode and
+   the overall visual language come for free. */
+
+.permission-card {
+    align-self: stretch;
+    background: var(--surface-solid);
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 16px 18px;
+    margin: 6px 0;
+    box-shadow: 0 10px 28px var(--shadow-color);
+    animation: permission-card-in 0.25s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .permission-card {
+        animation: none;
+    }
+}
+html[data-motion="reduced"] .permission-card {
+    animation: none;
+}
+
+@keyframes permission-card-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.permission-card-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+
+.permission-card-icon {
+    font-size: 17px;
+    line-height: 1;
+}
+
+.permission-card-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14.5px;
+    color: var(--ink);
+}
+
+.permission-card-summary {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--accent-soft-bg);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    margin-bottom: 8px;
+    line-height: 1.45;
+}
+
+.permission-card-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    line-height: 1.4;
+}
+
+.permission-card-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.permission-cancel-btn,
+.permission-allow-btn {
+    border: none;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 9px 18px;
+    border-radius: var(--radius-pill);
+    transition: transform var(--t-fast) ease, filter var(--t-fast) ease, box-shadow var(--t-fast) ease;
+}
+
+.permission-cancel-btn {
+    background: var(--border-soft);
+    color: var(--ink-soft);
+}
+
+.permission-cancel-btn:hover {
+    filter: brightness(0.96);
+}
+
+.permission-allow-btn {
+    background: linear-gradient(90deg, var(--accent), var(--accent-2));
+    color: white;
+    box-shadow: 0 6px 16px var(--shadow-color);
+}
+
+.permission-allow-btn:hover {
+    transform: translateY(-1px);
+    filter: brightness(1.05);
+}
+
+.permission-cancel-btn:active,
+.permission-allow-btn:active {
+    transform: translateY(1px) scale(0.98);
+}
+
+.permission-cancel-btn:disabled,
+.permission-allow-btn:disabled {
+    opacity: 0.55;
+    cursor: default;
+    transform: none;
+}
+
+/* Visible keyboard focus — required, not optional, for a control that
+   authorizes a real action on the person's computer. */
+.permission-cancel-btn:focus-visible,
+.permission-allow-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.permission-card.resolved {
+    opacity: 0.7;
+}
+
+@media (max-width: 480px) {
+    .permission-card {
+        padding: 14px 14px;
+    }
+
+    .permission-card-actions {
+        justify-content: stretch;
+    }
+
+    .permission-cancel-btn,
+    .permission-allow-btn {
+        flex: 1;
+        text-align: center;
+    }
+}
+
+/* ---------------- ACTIVE TIMERS (Phase 6) ---------------- */
+
+.active-timers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+/* Same [hidden]-vs-explicit-display specificity trap fixed twice before
+   (Phase 4's .mini-lumi-bar, Phase 5's .daily-reward-card) — applying the
+   lesson proactively here instead of waiting for a browser test to catch
+   it a third time. */
+.active-timers[hidden] {
+    display: none;
+}
+
+.timer-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface-solid);
+    padding: 7px 8px 7px 14px;
+    border-radius: var(--radius-pill);
+    box-shadow: 0 4px 14px var(--shadow-color);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--ink-soft);
+}
+
+.timer-chip-cancel {
+    border: none;
+    background: var(--border-soft);
+    color: var(--muted);
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    font-size: 10px;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.timer-chip-cancel:hover {
+    background: var(--danger-bg);
+    color: var(--danger);
+}
+
+@keyframes thinking-bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.5; }
+    30% { transform: translateY(-4px); opacity: 1; }
+}
+
+.chat-composer {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    padding: 12px;
+    border-top: 1px solid var(--border-soft);
+    background: var(--surface-solid);
+}
+
+.chat-composer textarea {
+    flex: 1;
+    resize: none;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    font-size: 14px;
+    max-height: 120px;
+    background: var(--bg-2);
+    color: var(--ink);
+}
+
+.chat-composer textarea:focus {
+    border-color: var(--accent);
+}
+
+.chat-send-btn {
+    border: none;
+    background: var(--accent);
+    color: white;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    font-size: 16px;
+    flex-shrink: 0;
+    transition: background var(--t-fast) ease, transform var(--t-fast) ease;
+}
+
+.chat-send-btn:hover:not(:disabled) {
+    transform: scale(1.05);
+}
+
+.chat-send-btn:disabled {
+    background: var(--muted);
+    cursor: not-allowed;
+}
+
+.chat-hint {
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 8px;
+}
+
+/* =====================================================================
+   MEMORY VIEW
+   ===================================================================== */
+
+.memory-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin: -8px 0 16px;
+}
+
+.memory-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 12px;
+}
+
+.memory-clear-btn {
+    border: none;
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 14px;
+    border-radius: var(--radius-pill);
+}
+
+.memory-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.memory-card {
+    background: var(--surface-solid);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    box-shadow: 0 4px 14px var(--shadow-color);
+    transition: opacity var(--t-med) ease, background var(--t-med) ease;
+}
+
+/* Superseded memories stay fully visible (never hidden — history is
+   preserved per the product's own privacy/transparency stance) but read
+   as clearly secondary: subdued, not alarming. */
+.memory-card.superseded {
+    background: var(--accent-soft-bg);
+    opacity: 0.75;
+}
+
+.memory-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.memory-type-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    background: var(--accent-soft-bg);
+    color: var(--accent);
+}
+
+.memory-card.superseded .memory-type-badge {
+    background: var(--surface-solid);
+}
+
+.memory-confidence-badge {
+    font-size: 10.5px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.memory-superseded-note {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 4px;
+}
+
+.memory-explanation {
+    margin-top: 8px;
+    padding: 8px 10px;
+    background: var(--accent-soft-bg);
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    line-height: 1.4;
+}
+
+.memory-card.superseded .memory-explanation {
+    background: var(--surface-solid);
+}
+
+.memory-card-content {
+    font-size: 14px;
+    line-height: 1.45;
+    margin-bottom: 8px;
+}
+
+.memory-card-content textarea {
+    width: 100%;
+    border: 1px solid var(--border-soft);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 14px;
+    font-family: inherit;
+    background: var(--bg-2);
+    color: var(--ink);
+    resize: vertical;
+}
+
+.memory-card-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.memory-card-actions button {
+    border: none;
+    background: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 4px 8px;
+    border-radius: var(--radius-sm);
+}
+
+.memory-card-actions button:hover {
+    color: var(--accent);
+    background: var(--accent-soft-bg);
+}
+
+.memory-card-actions .delete-btn:hover {
+    color: var(--danger);
+    background: var(--danger-bg);
+}
+
+.empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+}
+
+.empty-state-icon {
+    font-size: 34px;
+    margin-bottom: 10px;
+}
+
+.empty-state-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+}
+
+.empty-state-text {
+    font-size: 13px;
+}
+
+/* =====================================================================
+   SETTINGS VIEW
+   ===================================================================== */
+
+.settings-group {
+    margin-bottom: 26px;
+}
+
+.settings-group-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 10px;
+}
+
+.settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 13px 4px;
+    border-bottom: 1px solid var(--border-soft);
+}
+
+.settings-row:last-child {
+    border-bottom: none;
+}
+
+.settings-row-label {
+    font-size: 14.5px;
+    font-weight: 600;
+}
+
+.settings-row-desc {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+}
+
+.settings-status-badge {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: var(--radius-pill);
+}
+
+.settings-status-badge.active {
+    background: #e4f7ec;
+    color: var(--success);
+}
+
+.settings-status-badge.inactive {
+    background: var(--accent-soft-bg);
+    color: var(--muted);
+}
+
+.toggle {
+    position: relative;
+    display: inline-block;
+    width: 42px;
+    height: 24px;
+    flex-shrink: 0;
+}
+
+.toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.toggle-track {
+    position: absolute;
+    inset: 0;
+    background: var(--border-soft);
+    border-radius: var(--radius-pill);
+    transition: background var(--t-fast) ease;
+}
+
+.toggle-track::before {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    left: 3px;
+    top: 3px;
+    background: white;
+    border-radius: 50%;
+    transition: transform var(--t-fast) ease;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+.toggle input:checked + .toggle-track {
+    background: var(--accent);
+}
+
+.toggle input:checked + .toggle-track::before {
+    transform: translateX(18px);
+}
+
+.toggle input:focus-visible + .toggle-track {
+    outline: 2.5px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.theme-switch {
+    display: flex;
+    gap: 6px;
+}
+
+.theme-switch button {
+    border: 1px solid var(--border-soft);
+    background: var(--surface-solid);
+    padding: 6px 13px;
+    border-radius: var(--radius-pill);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.theme-switch button.active {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+}
+
+.settings-danger-btn {
+    border: 1px solid var(--danger);
+    background: var(--danger-bg);
+    color: var(--danger);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: var(--radius-pill);
+}
+
+.settings-danger-btn:hover {
+    background: var(--danger);
+    color: white;
+}
+
+/* =====================================================================
+   TASKS (PLACEHOLDER — no fake functionality, just an honest "not yet")
+   ===================================================================== */
+
+.coming-soon {
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.coming-soon-icon {
+    font-size: 40px;
+    margin-bottom: 14px;
+}
+
+.coming-soon-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 18px;
+    margin-bottom: 6px;
+}
+
+.coming-soon-text {
+    color: var(--muted);
+    font-size: 13.5px;
+    max-width: 260px;
+    margin: 0 auto;
+}
+
+/* =====================================================================
+   TOAST + MODAL
+   ===================================================================== */
+
+.toast-region {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 100;
+    width: min(360px, 90vw);
+    pointer-events: none;
+}
+
+.toast {
+    background: var(--surface-solid);
+    color: var(--ink);
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    box-shadow: 0 12px 30px var(--shadow-color);
+    font-size: 13.5px;
+    animation: toast-in var(--t-med) ease both;
+    pointer-events: auto;
+}
+
+.toast.error {
+    border-left: 3px solid var(--danger);
+}
+
+@keyframes toast-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(20, 15, 35, 0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    padding: 20px;
+    animation: toast-in var(--t-fast) ease both;
+}
+
+.modal-card {
+    background: var(--surface-solid);
+    color: var(--ink);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    max-width: 360px;
+    width: 100%;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.3);
+}
+
+.modal-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 17px;
+    margin: 0 0 8px;
+}
+
+.modal-text {
+    font-size: 13.5px;
+    color: var(--ink-soft);
+    margin: 0 0 20px;
+}
+
+.modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+}
+
+.modal-actions button {
+    border: none;
+    padding: 9px 16px;
+    border-radius: var(--radius-pill);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.modal-cancel-btn {
+    background: var(--border-soft);
+    color: var(--ink-soft);
+}
+
+.modal-confirm-btn {
+    background: var(--danger);
+    color: white;
+}
+
+/* =====================================================================
+   SHARED ANIMATIONS (from the original prototype, kept)
+   ===================================================================== */
+
+@keyframes floating {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+}
+
+@keyframes jump {
+    0% { transform: translateY(0); }
+    30% { transform: translateY(-22px); }
+    50% { transform: translateY(0); }
+    65% { transform: translateY(-8px); }
+    100% { transform: translateY(0); }
+}
+
+@keyframes sparkle {
+    0%, 100% { opacity: 0.3; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.15); }
+}
+
+@keyframes sleeping {
+    0% { opacity: 0; transform: translateY(0); }
+    50% { opacity: 1; transform: translateY(-14px); }
+    100% { opacity: 0; transform: translateY(-26px); }
+}
+
+/* =====================================================================
+   RESPONSIVE
+   ===================================================================== */
+
+@media (min-width: 900px) {
+    .app-shell {
+        flex-direction: row;
+    }
+
+    .app-nav {
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        width: var(--nav-width);
+        height: 100vh;
+        border-bottom: none;
+        border-right: 1px solid var(--border-soft);
+        padding: 22px 14px;
+        gap: 28px;
+    }
+
+    .nav-brand {
+        padding: 0 10px;
+    }
+
+    .nav-items {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .nav-item {
+        flex-direction: row;
+        justify-content: flex-start;
+        gap: 10px;
+        padding: 11px 12px;
+        font-size: 14px;
+    }
+
+    .nav-badge {
+        position: static;
+        margin-left: auto;
+    }
+
+    .app-main {
+        max-width: 680px;
+        padding: 36px 24px 60px;
+    }
+
+    .toast-region {
+        bottom: 24px;
+    }
+}
+
+@media (max-width: 480px) {
+    .app-main {
+        padding: 14px 10px 100px;
+    }
+
+    .view-card {
+        padding: 18px;
+        border-radius: var(--radius-md);
+    }
+
+    /* Assistant actions are already a 3-column grid at desktop width;
+       on narrow phones drop to 2 columns rather than shrinking each
+       button illegibly (reorganize, don't just scale down). */
+    .assistant-actions {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .stats-row {
+        gap: 8px;
+    }
+
+    .stat-pill {
+        font-size: 11px;
+        padding: 5px 8px;
+    }
+}
+
+/* Respect the OS-level reduced motion preference by default, in addition
+   to the manual Settings toggle above. */
+@media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.001ms !important;
+        scroll-behavior: auto !important;
+    }
+}

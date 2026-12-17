@@ -1,0 +1,12 @@
+# Desktop shell dependencies (Phase 8) — install these ONLY if you want
+# to run Lumi as a desktop app (python run_desktop.py). Plain web usage
+# (python run.py) never needs this file; keeping it separate is what
+# keeps `pip install -r requirements.txt` light for web-only users.
+
+-r requirements.txt
+
+pywebview>=6.0
+pystray>=0.19
+keyboard>=0.13.5
+plyer>=2.1
+Pillow>=10.0

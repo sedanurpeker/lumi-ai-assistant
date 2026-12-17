@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="light dark">
+    <title>Lumi 🌙</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=6">
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <nav class="app-nav" aria-label="Main navigation">
+        <div class="nav-brand">
+            <span class="brand-mark" aria-hidden="true">✨</span>
+            <span class="brand-text">Lumi</span>
+        </div>
+
+        <div class="nav-items" role="tablist">
+            <button class="nav-item" data-view="home" role="tab" aria-selected="true" aria-controls="view-home">
+                <span class="nav-icon" aria-hidden="true">🏠</span>
+                <span class="nav-label">Home</span>
+            </button>
+            <button class="nav-item" data-view="chat" role="tab" aria-selected="false" aria-controls="view-chat">
+                <span class="nav-icon" aria-hidden="true">💬</span>
+                <span class="nav-label">Chat</span>
+            </button>
+            <button class="nav-item" data-view="memory" role="tab" aria-selected="false" aria-controls="view-memory">
+                <span class="nav-icon" aria-hidden="true">🧠</span>
+                <span class="nav-label">Memory</span>
+            </button>
+            <button class="nav-item nav-item-soon" data-view="tasks" role="tab" aria-selected="false" aria-controls="view-tasks">
+                <span class="nav-icon" aria-hidden="true">📋</span>
+                <span class="nav-label">Tasks</span>
+                <span class="nav-badge">Soon</span>
+            </button>
+            <button class="nav-item" data-view="settings" role="tab" aria-selected="false" aria-controls="view-settings">
+                <span class="nav-icon" aria-hidden="true">⚙️</span>
+                <span class="nav-label">Settings</span>
+            </button>
+        </div>
+    </nav>
+
+    <main class="app-main">
+
+        <div class="mini-lumi-bar" id="mini-lumi-bar" hidden>
+            <div class="mini-lumi-avatar" id="mini-lumi-avatar" aria-hidden="true">🙂</div>
+            <div class="mini-lumi-status">Lumi is feeling <span id="mini-lumi-mood-label">happy</span></div>
+        </div>
+
+        <!-- ============ HOME ============ -->
+        <section class="view" id="view-home" role="tabpanel" aria-labelledby="nav-home">
+            <div class="view-card home-card">
+
+                <div class="home-greeting">
+                    <h1 class="home-greeting-text" id="home-greeting-text">Hi there 👋</h1>
+                    <p class="home-greeting-sub">I'm here. What are we working on today?</p>
+                </div>
+
+                <div class="character-stage">
+                    <div class="mood-aura" id="mood-aura" aria-hidden="true"></div>
+
+                    <div id="speech" class="speech" role="status" aria-live="polite">
+                        Hi! I'm Lumi! ✨
+                    </div>
+
+                    <div id="lumi" class="lumi mood-happy">
+                        <div class="sparkle sparkle-1" aria-hidden="true">✦</div>
+                        <div class="sparkle sparkle-2" aria-hidden="true">✧</div>
+
+                        <div class="face">
+                            <div class="eyes">
+                                <span class="eye left-eye">●</span>
+                                <span class="eye right-eye">●</span>
+                            </div>
+                            <div class="mouth">ᴗ</div>
+                            <div class="cheek left-cheek"></div>
+                            <div class="cheek right-cheek"></div>
+                        </div>
+
+                        <div class="body"></div>
+                        <div id="zzz" class="zzz" aria-hidden="true">Z</div>
+                    </div>
+
+                    <div class="relationship-chip" id="relationship-chip">
+                        <span id="relationship-label">🌱 Stranger</span>
+                    </div>
+                </div>
+
+                <form class="home-composer" id="home-composer">
+                    <label for="home-composer-input" class="visually-hidden">Message Lumi</label>
+                    <input
+                        id="home-composer-input"
+                        type="text"
+                        placeholder="What can I help you with?"
+                        autocomplete="off"
+                    />
+                    <button type="submit" class="home-composer-send" aria-label="Send to Lumi">➤</button>
+                </form>
+
+                <div class="assistant-actions">
+                    <button class="assistant-action-btn" id="home-talk-btn" aria-label="Talk to Lumi">
+                        <span class="assistant-action-icon" aria-hidden="true">💬</span>
+                        <span class="assistant-action-label">Talk to Lumi</span>
+                    </button>
+                    <button class="assistant-action-btn" data-prompt="Can you help me plan my day?" aria-label="Plan my day">
+                        <span class="assistant-action-icon" aria-hidden="true">📋</span>
+                        <span class="assistant-action-label">Plan my day</span>
+                    </button>
+                    <button class="assistant-action-btn" data-prompt="Let's practice English." data-practice="true" aria-label="Practice English">
+                        <span class="assistant-action-icon" aria-hidden="true">🇬🇧</span>
+                        <span class="assistant-action-label">Practice English</span>
+                    </button>
+                    <button class="assistant-action-btn" data-prompt="Let's do a 25 minute focus session — can you start a timer?" aria-label="Focus session">
+                        <span class="assistant-action-icon" aria-hidden="true">⏱</span>
+                        <span class="assistant-action-label">Focus session</span>
+                    </button>
+                    <button class="assistant-action-btn" data-prompt="What do you remember about me?" aria-label="What do you remember?">
+                        <span class="assistant-action-icon" aria-hidden="true">🧠</span>
+                        <span class="assistant-action-label">What do you remember?</span>
+                    </button>
+                    <button class="assistant-action-btn" data-navigate="chat" aria-label="Something else">
+                        <span class="assistant-action-icon" aria-hidden="true">✨</span>
+                        <span class="assistant-action-label">Something else</span>
+                    </button>
+                </div>
+
+                <div class="active-timers" id="active-timers" hidden></div>
+
+                <div class="home-context" id="home-context" hidden>
+                    <div class="home-context-title">From what Lumi remembers</div>
+                    <div class="home-context-list" id="home-context-list"></div>
+                </div>
+
+                <button class="chat-preview" data-navigate="chat" id="chat-preview" aria-label="Open full conversation with Lumi">
+                    <span class="chat-preview-icon" aria-hidden="true">💬</span>
+                    <span class="chat-preview-text" id="chat-preview-text">Say hi to Lumi...</span>
+                    <span class="chat-preview-arrow" aria-hidden="true">→</span>
+                </button>
+
+                <div class="stats-row" id="stats-row" aria-label="Lumi's current state">
+                    <div class="stat-pill" data-stat="happiness">
+                        <span aria-hidden="true">❤️</span>
+                        <span class="visually-hidden">Happiness</span>
+                        <div class="stat-dot-track"><div class="stat-dot-fill" id="stat-happiness"></div></div>
+                    </div>
+                    <div class="stat-pill" data-stat="energy">
+                        <span aria-hidden="true">⚡</span>
+                        <span class="visually-hidden">Energy</span>
+                        <div class="stat-dot-track"><div class="stat-dot-fill" id="stat-energy"></div></div>
+                    </div>
+                    <div class="stat-pill" data-stat="hunger">
+                        <span aria-hidden="true">🍎</span>
+                        <span class="visually-hidden">Hunger</span>
+                        <div class="stat-dot-track"><div class="stat-dot-fill" id="stat-hunger"></div></div>
+                    </div>
+                    <div class="stat-pill" data-stat="social_need">
+                        <span aria-hidden="true">💬</span>
+                        <span class="visually-hidden">Social need</span>
+                        <div class="stat-dot-track"><div class="stat-dot-fill" id="stat-social_need"></div></div>
+                    </div>
+                    <div class="stat-pill" data-stat="stress">
+                        <span aria-hidden="true">😮‍💨</span>
+                        <span class="visually-hidden">Stress</span>
+                        <div class="stat-dot-track"><div class="stat-dot-fill" id="stat-stress"></div></div>
+                    </div>
+                </div>
+
+                <details class="companion-actions-details">
+                    <summary>A few optional things you can do for Lumi</summary>
+                    <div class="companion-actions">
+                        <button class="companion-action-btn" data-action="feed" aria-label="Feed Lumi">🍎 Feed</button>
+                        <button class="companion-action-btn" data-action="play" aria-label="Play with Lumi">🎮 Play</button>
+                        <button class="companion-action-btn" data-action="sleep" aria-label="Let Lumi rest">🌙 Rest</button>
+                    </div>
+                </details>
+            </div>
+        </section>
+
+        <!-- ============ CHAT ============ -->
+        <section class="view" id="view-chat" role="tabpanel" aria-labelledby="nav-chat" hidden>
+            <div class="chat-header-row">
+                <div>
+                    <h1 class="view-heading" tabindex="-1">Chat</h1>
+                    <p class="view-subheading" style="margin:0;">Talk with Lumi, she remembers as you go.</p>
+                </div>
+                <button class="new-chat-btn" id="new-chat-btn">New conversation</button>
+            </div>
+
+            <div class="chat-window">
+                <div class="chat-messages" id="chat-messages" aria-live="polite">
+                    <div class="chat-empty" id="chat-empty">Say hi — Lumi's listening. ✨</div>
+                </div>
+
+                <form class="chat-composer" id="chat-form">
+                    <label for="chat-input" class="visually-hidden">Message Lumi</label>
+                    <textarea
+                        id="chat-input"
+                        rows="1"
+                        placeholder="Message Lumi..."
+                        aria-label="Message Lumi"
+                    ></textarea>
+                    <button type="submit" class="chat-send-btn" id="chat-send-btn" aria-label="Send message">➤</button>
+                </form>
+            </div>
+            <div class="chat-hint">Enter to send · Shift+Enter for a new line</div>
+        </section>
+
+        <!-- ============ MEMORY ============ -->
+        <section class="view" id="view-memory" role="tabpanel" aria-labelledby="nav-memory" hidden>
+            <div class="view-card">
+                <h1 class="view-heading" tabindex="-1">Lumi remembers</h1>
+                <p class="memory-note">Stored locally in Lumi's database. Nothing is shared or sent anywhere except when talking with your configured AI provider.</p>
+
+                <div class="memory-toolbar">
+                    <button class="memory-clear-btn" id="memory-clear-btn">Clear all</button>
+                </div>
+
+                <div class="memory-list" id="memory-list"></div>
+            </div>
+        </section>
+
+        <!-- ============ TASKS (placeholder, honestly labeled) ============ -->
+        <section class="view" id="view-tasks" role="tabpanel" aria-labelledby="nav-tasks" hidden>
+            <div class="view-card">
+                <div class="coming-soon">
+                    <div class="coming-soon-icon" aria-hidden="true">📋</div>
+                    <div class="coming-soon-title">Tasks are coming soon</div>
+                    <p class="coming-soon-text">Lumi doesn't have a task system built yet — this space is reserved for a future update.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ============ SETTINGS ============ -->
+        <section class="view" id="view-settings" role="tabpanel" aria-labelledby="nav-settings" hidden>
+            <div class="view-card">
+                <h1 class="view-heading" tabindex="-1">Settings</h1>
+
+                <div class="settings-group">
+                    <div class="settings-group-title">AI</div>
+                    <div class="settings-row">
+                        <div>
+                            <div class="settings-row-label">Provider</div>
+                            <div class="settings-row-desc" id="ai-provider-desc">Checking...</div>
+                        </div>
+                        <span class="settings-status-badge" id="ai-status-badge">…</span>
+                    </div>
+                </div>
+
+                <div class="settings-group">
+                    <div class="settings-group-title">Appearance</div>
+                    <div class="settings-row">
+                        <div>
+                            <div class="settings-row-label">Theme</div>
+                            <div class="settings-row-desc">Choose how Lumi looks.</div>
+                        </div>
+                        <div class="theme-switch" role="group" aria-label="Theme">
+                            <button data-theme-choice="light" aria-pressed="false">Light</button>
+                            <button data-theme-choice="dark" aria-pressed="false">Dark</button>
+                        </div>
+                    </div>
+                    <div class="settings-row">
+                        <div>
+                            <div class="settings-row-label">Animations</div>
+                            <div class="settings-row-desc">Blinking, floating, sparkle effects.</div>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="animations-toggle" checked>
+                            <span class="toggle-track"></span>
+                        </label>
+                    </div>
+                    <div class="settings-row">
+                        <div>
+                            <div class="settings-row-label">Reduce motion</div>
+                            <div class="settings-row-desc">Minimize movement across the app.</div>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="reduced-motion-toggle">
+                            <span class="toggle-track"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-group">
+                    <div class="settings-group-title">Language</div>
+                    <div class="settings-row">
+                        <div>
+                            <div class="settings-row-label">Chat language</div>
+                            <div class="settings-row-desc">Auto detects Turkish or English from what you type.</div>
+                        </div>
+                        <div class="theme-switch" role="group" aria-label="Chat language">
+                            <button data-language-choice="auto" aria-pressed="true">Auto</button>
+                            <button data-language-choice="tr" aria-pressed="false">TR</button>
+                            <button data-language-choice="en" aria-pressed="false">EN</button>
+                        </div>
+                    </div>
+                    <div class="settings-row">
+                        <div>
+                            <div class="settings-row-label">English practice</div>
+                            <div class="settings-row-desc">Lumi replies mainly in English and gently corrects mistakes.</div>
+                        </div>
+                        <label class="toggle">
+                            <input type="checkbox" id="english-practice-toggle">
+                            <span class="toggle-track"></span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="settings-group">
+                    <div class="settings-group-title">Data</div>
+                    <div class="settings-row">
+                        <div>
+                            <div class="settings-row-label">Reset Lumi</div>
+                            <div class="settings-row-desc">Restores mood and relationship to their starting point. Conversations and memories are kept.</div>
+                        </div>
+                        <button class="settings-danger-btn" id="reset-lumi-btn">Reset</button>
+                    </div>
+                    <div class="settings-row">
+                        <div>
+                            <div class="settings-row-label">Forget everything</div>
+                            <div class="settings-row-desc">Permanently deletes conversations, memories, and resets Lumi completely. This can't be undone.</div>
+                        </div>
+                        <button class="settings-danger-btn" id="forget-everything-btn">Forget everything</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<div class="toast-region" id="toast-region" aria-live="polite"></div>
+<div id="modal-root"></div>
+
+<script type="module" src="{{ url_for('static', filename='js/app.js') }}?v=6"></script>
+
+</body>
+</html>
