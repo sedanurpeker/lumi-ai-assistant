@@ -61,6 +61,73 @@ from app.tools.models import ToolResult, UnknownToolError, ToolValidationError
 logger = logging.getLogger("lumi.orchestrator")
 
 
+_ROOT_ALIASES = {
+    "downloads": "downloads", "download": "downloads", "indirilenler": "downloads", "indirilen": "downloads",
+    "documents": "documents", "document": "documents", "belgeler": "documents", "belgelerim": "documents",
+    "dokumanlar": "documents",
+}
+
+
+def _fold_folder_word(value: str) -> str:
+    """Lowercase + strip Turkish diacritics so 'İndirilenler' == 'indirilenler'."""
+    import unicodedata
+
+    text = value.strip().replace("İ", "i").replace("I", "ı").lower().replace("ı", "i")
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(ch for ch in text if not unicodedata.combining(ch))
+    for suffix in (" klasoru", " klasor", " folder"):
+        if text.endswith(suffix):
+            text = text[: -len(suffix)]
+    return text.strip()
+
+
+def _normalize_root_aliases(arguments):
+    """Real-model finding: on Turkish Windows the Downloads folder is shown as
+    'İndirilenler' and the model passed that as the root. Map well-known
+    localized names onto the SAME two allow-listed keys. Anything else is left
+    untouched and still rejected by the tool's enum validation, so this
+    widens no access."""
+    if not isinstance(arguments, dict):
+        return arguments
+    fixed = dict(arguments)
+    for key in ("root", "destination_root"):
+        value = fixed.get(key)
+        if isinstance(value, str):
+            fixed[key] = _ROOT_ALIASES.get(_fold_folder_word(value), value)
+    return fixed
+
+
+def _looks_turkish(text: str) -> bool:
+    lowered = (text or "").lower()
+    return any(ch in lowered for ch in "çğışöü") or any(
+        w in lowered.split() for w in ("merhaba", "lütfen", "yap", "aç", "klasör", "dosya", "kur", "saat")
+    )
+
+
+def _tool_failure_message(context, tool_name: str = "") -> str:
+    """Honest message when a requested tool call is rejected. The model's own
+    message is deliberately NOT shown here: it was written assuming success
+    ('Tamam, hemen değiştiriyorum!') and would claim an action that never ran."""
+    language = getattr(context, "language", "auto")
+    turkish = language == "tr" or (language == "auto" and _looks_turkish(getattr(context, "user_message", "")))
+    is_file_tool = tool_name.startswith("file.")
+    if turkish:
+        base = "Üzgünüm, bunu yapamadım ve hiçbir şeyi değiştirmedim."
+        if is_file_tool:
+            return (
+                base + " Dosya işlemlerinde sadece İndirilenler (Downloads) ve Belgeler (Documents) "
+                "klasörlerinde çalışabiliyorum. Klasörü ve tam dosya adını bir kez daha yazar mısın?"
+            )
+        return base + " İstersen isteğini biraz farklı anlatarak tekrar dener misin?"
+    base = "Sorry, I couldn't do that and nothing was changed."
+    if is_file_tool:
+        return (
+            base + " For file actions I can only work in your Downloads and Documents folders. "
+            "Could you tell me the folder and the exact file name again?"
+        )
+    return base + " Could you try rephrasing the request?"
+
+
 def _log_provider_failure(provider, exc: Exception) -> None:
     """Make silent fallbacks visible: without this, a bad key/model/network
     problem just looks like Lumi giving dumb canned answers. The message is
@@ -280,13 +347,15 @@ class ConversationOrchestrator:
         Never lets a bad tool request break the conversation."""
         try:
             tool = self.tool_registry.get(tool_call.tool)
-            validated_args = self.tool_registry.validate(tool_call.tool, tool_call.arguments)
+            validated_args = self.tool_registry.validate(
+                tool_call.tool, _normalize_root_aliases(tool_call.arguments)
+            )
         except UnknownToolError:
             logger.warning("Model requested unknown tool: %s", tool_call.tool)
-            return fallback_message or "Sorry, I can't do that yet.", None, None
+            return _tool_failure_message(context, tool_call.tool), None, None
         except ToolValidationError as e:
             logger.warning("Tool call failed validation: %s", e)
-            return fallback_message or "Sorry, I couldn't quite do that.", None, None
+            return _tool_failure_message(context, tool_call.tool), None, None
 
         if tool.risk_level.requires_confirmation:
             if self.permission_manager is None:

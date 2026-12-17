@@ -199,7 +199,8 @@ def test_unknown_tool_still_rejected_safely(services):
 
     assert result.tool_activity is None
     assert result.permission_required is None
-    assert result.message == "I'll handle that."
+    assert result.message != "I'll handle that."
+    assert "nothing was changed" in result.message
 
 
 def test_permission_required_does_not_become_a_memory(services):
@@ -229,4 +230,43 @@ def test_no_permission_manager_configured_medium_tool_falls_back_safely(services
 
     result = orchestrator.handle_message("move a.pdf")
     assert result.tool_activity is None
+    assert result.permission_required is None
+
+
+def test_invalid_tool_call_never_shows_models_success_claim(services):
+    """Real-model finding: a rejected tool call surfaced the model's own
+    'Tamamdır, hemen değiştiriyorum!' although nothing ran."""
+    tool_call = ToolCallRequest(tool="file.move", arguments={"root": "desktop", "path": "a.pdf", "destination_root": "documents"})
+    fake = FakeAIProvider(response=LumiAIResponse(message="Tamamdır, hemen değiştiriyorum!", tool_call=tool_call))
+
+    result = make_orchestrator(services, fake).handle_message("dosyayı taşı")
+
+    assert result.permission_required is None
+    assert result.tool_activity is None
+    assert "hemen değiştiriyorum" not in result.message
+    assert "hiçbir şeyi değiştirmedim" in result.message  # Turkish user -> Turkish honest failure
+
+    result_en = make_orchestrator(services, fake).handle_message("please move it")
+    assert "nothing was changed" in result_en.message
+
+
+def test_localized_folder_names_map_to_allowlisted_roots(services):
+    tool_call = ToolCallRequest(
+        tool="file.move",
+        arguments={"root": "İndirilenler", "path": "a.pdf", "destination_root": "Belgeler"},
+    )
+    fake = FakeAIProvider(response=LumiAIResponse(message="", tool_call=tool_call))
+
+    result = make_orchestrator(services, fake).handle_message("a.pdf dosyasını belgelere taşı")
+
+    assert result.permission_required is not None
+    assert result.permission_required["tool"] == "file.move"
+
+
+def test_unknown_folder_names_are_still_rejected(services):
+    tool_call = ToolCallRequest(tool="file.move", arguments={"root": "C:\\Windows", "path": "a.pdf", "destination_root": "documents"})
+    fake = FakeAIProvider(response=LumiAIResponse(message="ok", tool_call=tool_call))
+
+    result = make_orchestrator(services, fake).handle_message("move it")
+
     assert result.permission_required is None

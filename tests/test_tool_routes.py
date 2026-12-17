@@ -89,7 +89,8 @@ def test_unknown_tool_request_rejected_safely_over_http(client_with_fake_ai):
     assert resp.status_code == 200
     data = resp.get_json()
     assert data["tool_activity"] is None
-    assert data["message"] == "I'll take care of that."
+    assert data["message"] != "I'll take care of that."
+    assert "nothing was changed" in data["message"]
 
 
 def test_invalid_tool_arguments_rejected_safely_over_http(client_with_fake_ai):
@@ -103,7 +104,8 @@ def test_invalid_tool_arguments_rejected_safely_over_http(client_with_fake_ai):
     assert resp.status_code == 200
     data = resp.get_json()
     assert data["tool_activity"] is None
-    assert data["message"] == "On it."
+    assert data["message"] != "On it."
+    assert "nothing was changed" in data["message"]
 
 
 def test_invalid_url_scheme_rejected_over_http(client_with_fake_ai):

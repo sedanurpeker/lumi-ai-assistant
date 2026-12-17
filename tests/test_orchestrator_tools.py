@@ -132,7 +132,9 @@ def test_unknown_tool_rejected_safely(services, registry_with_browser):
     result = orchestrator.handle_message("do something dangerous")
 
     # Never crashes; falls back to the plain message, no tool activity shown
-    assert result.message == "I'll handle that."
+    # Rejected request: the model's own success-sounding message must NOT be shown.
+    assert result.message != "I'll handle that."
+    assert "nothing was changed" in result.message
     assert result.tool_activity is None
 
 
@@ -143,7 +145,8 @@ def test_invalid_tool_arguments_rejected_safely(services, registry_with_browser)
     orchestrator = make_orchestrator(services, fake, registry=registry_with_browser)
     result = orchestrator.handle_message("open something")
 
-    assert result.message == "On it."
+    assert result.message != "On it."
+    assert "nothing was changed" in result.message
     assert result.tool_activity is None
 
 
