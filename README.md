@@ -38,8 +38,8 @@ It is an assistant, not a game: there is no XP, no levels, no streaks.
 ## Quick start
 
 ```bash
-git clone <this-repo-url>
-cd lumi
+git clone https://github.com/sedanurpeker/lumi-ai-assistant.git
+cd lumi-ai-assistant
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
